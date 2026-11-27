@@ -1,8 +1,8 @@
 // @vitest-environment jsdom
 
-import { describe, expect, it } from "vitest";
+import { describe, expect, it, vi } from "vitest";
 import { loadPluginApp, renderSlot } from "@get-bb/plugin-sdk/testing/app";
-import { waitFor } from "@testing-library/react";
+import { fireEvent, screen, waitFor } from "@testing-library/react";
 import { createElement } from "react";
 import type { ExperimentalBadge } from "@get-bb/plugin-sdk/app";
 
@@ -30,6 +30,55 @@ describe("plugin app registration", { timeout: 15_000 }, () => {
       }),
     ]);
     expect(app.navPanels[0]?.experimental_useBadge).toBeTypeOf("function");
+  });
+
+  it("searches installed plugins by name and saves multiple exclusions without losing existing ones", async () => {
+    const app = await loadPluginApp(() => import("../app"));
+    const configuration = { ok: true as const, schema: {}, values: { excludePluginSettings: "tasks, other-machine" } };
+    const updateSettings = vi.fn()
+      .mockRejectedValueOnce(new Error("Could not save exclusions"))
+      .mockResolvedValueOnce(configuration);
+    const slot = renderSlot(app.settingsSections[0]!, {}, {
+      pluginId: "preset-sync",
+      sdk: {
+        plugins: {
+          list: vi.fn().mockResolvedValue({
+            plugins: [
+              { id: "preset-sync", name: "Preset Sync", hasSettings: true },
+              { id: "thread-focus", name: "Thread Focus", hasSettings: true },
+              { id: "tasks", name: "Tasks", hasSettings: true },
+              { id: "no-settings", name: "No Settings", hasSettings: false },
+            ],
+          }),
+          getSettings: async () => configuration,
+          updateSettings,
+        },
+      },
+    });
+
+    try {
+      fireEvent.click(slot.getByRole("button", { name: "Choose plugins to exclude" }));
+      expect(await screen.findByRole("checkbox", { name: /Tasks/ })).toHaveProperty("checked", true);
+      expect(screen.getByRole("checkbox", { name: /other-machine/ })).toHaveProperty("checked", true);
+      expect(screen.queryByRole("checkbox", { name: /Preset Sync|No Settings/ })).toBeNull();
+      expect(screen.getByRole("button", { name: "Save exclusions" })).toHaveProperty("disabled", true);
+
+      fireEvent.change(screen.getByRole("searchbox", { name: "Search plugins" }), { target: { value: "focus" } });
+      expect(screen.queryByRole("checkbox", { name: /Tasks/ })).toBeNull();
+      fireEvent.click(screen.getByRole("checkbox", { name: /Thread Focus/ }));
+      fireEvent.click(screen.getByRole("button", { name: "Save exclusions" }));
+      expect(await screen.findByRole("alert")).toHaveProperty("textContent", "Could not save exclusions");
+      expect(screen.getByRole("checkbox", { name: /Thread Focus/ })).toHaveProperty("checked", true);
+
+      fireEvent.click(screen.getByRole("button", { name: "Save exclusions" }));
+      await waitFor(() => expect(screen.queryByRole("dialog")).toBeNull());
+      expect(updateSettings).toHaveBeenLastCalledWith({
+        pluginId: "preset-sync",
+        values: { excludePluginSettings: "other-machine\ntasks\nthread-focus" },
+      });
+    } finally {
+      slot.lifecycle.unmount();
+    }
   });
 
   it("shows directional actions and the exact remote and local changes", async () => {

@@ -11,6 +11,7 @@ import {
   type SyncPlan,
 } from "./lib/preset";
 import { PresetSyncService } from "./lib/service";
+import { parsePluginExclusions } from "./lib/plugin-exclusions";
 
 export const rpcContract = defineRpcContract({
   sync_status: {
@@ -158,9 +159,9 @@ export default async function plugin(bb: BbPluginApi) {
     },
     excludePluginSettings: {
       type: "string",
-      label: "Exclude plugin settings",
+      label: "Excluded plugin IDs (manual)",
       description:
-        "Enter plugin IDs, one per line or separated by commas (for example, thread-focus). Their settings stay local on pull and keep their existing Git values on push.",
+        "Use Choose plugins to exclude below, or enter plugin IDs one per line or separated by commas.",
       experimental_multiline: true,
       default: "",
     },
@@ -183,7 +184,7 @@ export default async function plugin(bb: BbPluginApi) {
       gitAuthorName: value.gitAuthorName,
       gitAuthorEmail: value.gitAuthorEmail,
       includePluginSettings: value.includePluginSettings,
-      pluginSettingsExcludedIds: [...new Set(value.excludePluginSettings.split(/[\s,]+/).filter(Boolean))],
+      pluginSettingsExcludedIds: parsePluginExclusions(value.excludePluginSettings),
       includeGeneralSettings: value.includeGeneralSettings,
       includeAppearance: value.includeAppearance,
       includeSidebarNavigation: value.includeSidebarNavigation,

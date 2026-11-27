@@ -73,9 +73,10 @@ Under **Settings → Plugins → Preset Sync**, enable or disable **Sync general
 settings**, **Sync appearance**, **Sync sidebar navigation**, **Sync sidebar footer**, **Sync keyboard shortcuts**, **Sync experiments**,
 and **Sync non-secret plugin settings**. All categories are enabled by default.
 
-Use **Exclude plugin settings** to keep selected plugins' settings local. Enter
-plugin IDs, one per line or separated by commas. For example, enter
-`thread-focus` on both machines to keep each installation's project groups.
+Open **Choose plugins to exclude**, search by name, and check the plugins
+whose settings should stay local. For example, choose **Thread Focus** on both
+machines to keep each installation's project groups. For manual edits,
+**Excluded plugin IDs (manual)** accepts IDs separated by lines or commas.
 Excluded settings are skipped in previews, captures, and pull. Push preserves
 any existing values for those plugins in Git. Plugin installation, enablement,
 and local source sync still use their existing selections. The list is empty

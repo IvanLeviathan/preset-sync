@@ -28,6 +28,7 @@ import {
   DialogTitle,
 } from "@/components/ui/dialog";
 import { Icon } from "@/components/ui/icon";
+import { PluginExclusionPicker } from "./plugin-exclusion-picker";
 
 type PendingAction = "pull" | "push" | "fresh-push" | null;
 
@@ -558,7 +559,12 @@ export default definePluginApp((app) => {
     id: "preset-sync",
     title: "Preset Sync",
     description: "Synchronize portable BB configuration through a Git repository.",
-    component: PresetSyncSettings,
+    component: () => (
+      <div className="space-y-4">
+        <PluginExclusionPicker />
+        <PresetSyncSettings />
+      </div>
+    ),
   });
   app.slots.navPanel({
     id: "preset-sync",

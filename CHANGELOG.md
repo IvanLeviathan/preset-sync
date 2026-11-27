@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.4-local.1
+
+- Choose plugin setting exclusions by name from a searchable list of installed
+  plugins. Existing exclusions are preselected.
+
 ## 0.4.3-local.1
 
 - Exclude individual plugins' settings from synchronization using their plugin
