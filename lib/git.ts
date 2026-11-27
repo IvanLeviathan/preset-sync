@@ -35,6 +35,7 @@ export interface GitRepositoryOptions {
 
 export interface GitPushOptions extends GitRepositoryOptions {
   preservePluginSettings?: boolean;
+  preservePluginSettingsFor?: readonly string[];
   preserveLocalPlugins?: boolean;
   authorName: string;
   authorEmail: string;
@@ -233,7 +234,13 @@ export async function pushRemotePreset(
       readExistingPreset(repoDir,options.sourceStore),
       runGit(["for-each-ref", "--format=%(objectname)", `refs/heads/${branch}`], { ...options, cwd: repoDir }),
     ]);
-    snapshot = mergePresetForPush(existing, snapshot, options.preservePluginSettings ?? false, options.preserveLocalPlugins ?? false);
+    snapshot = mergePresetForPush(
+      existing,
+      snapshot,
+      options.preservePluginSettings ?? false,
+      options.preserveLocalPlugins ?? false,
+      options.preservePluginSettingsFor,
+    );
     if (existing !== null && samePresetConfiguration(existing, snapshot)) {
       return { pushed: false, head: existingHead, changedFiles: [] };
     }

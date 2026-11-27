@@ -73,6 +73,14 @@ Under **Settings → Plugins → Preset Sync**, enable or disable **Sync general
 settings**, **Sync appearance**, **Sync sidebar navigation**, **Sync sidebar footer**, **Sync keyboard shortcuts**, **Sync experiments**,
 and **Sync non-secret plugin settings**. All categories are enabled by default.
 
+Use **Exclude plugin settings** to keep selected plugins' settings local. Enter
+plugin IDs, one per line or separated by commas. For example, enter
+`thread-focus` on both machines to keep each installation's project groups.
+Excluded settings are skipped in previews, captures, and pull. Push preserves
+any existing values for those plugins in Git. Plugin installation, enablement,
+and local source sync still use their existing selections. The list is empty
+by default and configured separately on each installation.
+
 Disabled categories are omitted from new captures and pull previews. Pull keeps
 their local values; push preserves their existing values in the repository. A
 new repository contains only the selected settings categories. Plugin lists and
@@ -80,6 +88,7 @@ marketplaces still synchronize as before.
 
 The current selection also filters previously staged captures before push. Run
 **Stage current** again after enabling a category that was absent from the stage.
+Stage again after removing a plugin from the exclusions to publish its settings.
 Unknown BB general settings, including machine access and server configuration,
 are never captured.
 

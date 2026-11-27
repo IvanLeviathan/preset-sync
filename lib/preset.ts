@@ -119,9 +119,12 @@ export function mergePresetForPush(
   selected: PresetSnapshot,
   preservePluginSettings: boolean,
   preserveLocalPlugins = false,
+  preservePluginSettingsFor: readonly string[] = [],
 ): PresetSnapshot {
   const preserved = preserveLocalPlugins ? (existing?.plugins ?? []).filter(plugin => bundleHash(plugin.install) !== null) : [];
   const plugins = [...selected.plugins.filter(plugin => !preserved.some(entry => entry.id === plugin.id)), ...preserved];
+  const existingPluginSettings = existing?.pluginSettings ?? [];
+  const preservedSettingIds = new Set(preservePluginSettingsFor);
   return {
     ...selected,
     settings: {
@@ -129,8 +132,11 @@ export function mergePresetForPush(
       ...Object.fromEntries(Object.entries(selected.settings).filter(([, value]) => value !== undefined)),
     },
     pluginSettings: preservePluginSettings
-      ? existing?.pluginSettings ?? []
-      : selected.pluginSettings,
+      ? existingPluginSettings
+      : [
+          ...selected.pluginSettings.filter(entry => !preservedSettingIds.has(entry.id)),
+          ...existingPluginSettings.filter(entry => preservedSettingIds.has(entry.id)),
+        ],
     plugins,
     bootstrapSource: preserveLocalPlugins ? existing?.bootstrapSource : selected.bootstrapSource,
   };

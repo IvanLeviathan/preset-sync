@@ -13,6 +13,10 @@ Settings under Settings → Plugins → Preset Sync select general preferences,
 appearance, sidebar navigation and footer order and visibility, shortcuts, experiments, non-secret plugin settings, and local plugin
 source code. Disabled categories preserve local values during pull and existing
 repository values during push. Capture again after enabling an unstaged category.
+Exclude plugin settings accepts IDs, one per line or separated by commas.
+Set `thread-focus` on each machine to keep project groups local. Excluded values
+stay local on pull and remain in Git on push. Capture again after removing an
+exclusion. Plugin installation and source sync are independent of this list.
 Sidebar navigation uses server UI preferences and applies to Rail and Top list.
 Footer order and hidden actions have an independent Sync sidebar footer toggle.
 Old presets without navigation or footer categories preserve their local values. Both machines need this plugin version

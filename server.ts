@@ -156,6 +156,14 @@ export default async function plugin(bb: BbPluginApi) {
         "Sync in both directions. Secret descriptors and suspicious credential-like keys are always excluded.",
       default: true,
     },
+    excludePluginSettings: {
+      type: "string",
+      label: "Exclude plugin settings",
+      description:
+        "Enter plugin IDs, one per line or separated by commas (for example, thread-focus). Their settings stay local on pull and keep their existing Git values on push.",
+      experimental_multiline: true,
+      default: "",
+    },
     backgroundCheckInterval: {
       type: "select",
       label: "Background check interval",
@@ -175,6 +183,7 @@ export default async function plugin(bb: BbPluginApi) {
       gitAuthorName: value.gitAuthorName,
       gitAuthorEmail: value.gitAuthorEmail,
       includePluginSettings: value.includePluginSettings,
+      pluginSettingsExcludedIds: [...new Set(value.excludePluginSettings.split(/[\s,]+/).filter(Boolean))],
       includeGeneralSettings: value.includeGeneralSettings,
       includeAppearance: value.includeAppearance,
       includeSidebarNavigation: value.includeSidebarNavigation,

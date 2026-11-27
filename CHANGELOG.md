@@ -1,5 +1,10 @@
 # Changelog
 
+## 0.4.3-local.1
+
+- Exclude individual plugins' settings from synchronization using their plugin
+  IDs. Preserve their existing remote settings during fresh and staged pushes.
+
 ## 0.4.2-local.1
 
 - Retry temporary Git clone directory removal when Windows reports transient

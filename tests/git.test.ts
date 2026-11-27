@@ -154,7 +154,10 @@ describe("preset repository initialization", () => {
     const original: PresetSnapshot = {
       schemaVersion: 1, capturedAt: "2026-11-16T00:00:00Z", bbVersion: "0.41.0",
       settings: { appearance: { themeId: "dark", faviconColor: "blue" }, experiments: { editMessages: false } },
-      plugins: [], marketplaces: [], pluginSettings: [{ id: "tasks", key: "view", value: "list" }],
+      plugins: [], marketplaces: [], pluginSettings: [
+        { id: "tasks", key: "view", value: "list" },
+        { id: "thread-focus", key: "projectFolders", value: "Remote | proj_remote" },
+      ],
     };
     await writePresetSnapshot(seed, original);
     await execFileAsync("git", ["add", "."], { cwd: seed });
@@ -178,6 +181,21 @@ describe("preset repository initialization", () => {
     });
     expect(remote.snapshot.pluginSettings).toEqual(original.pluginSettings);
     expect((await pushRemotePreset(options, selected)).pushed).toBe(false);
+
+    const selectedPlugins = {
+      ...selected,
+      pluginSettings: [
+        { id: "tasks", key: "view", value: "grid" },
+        { id: "thread-focus", key: "projectFolders", value: "Local | proj_local" },
+      ],
+    };
+    const excludeThreadFocus = { ...options, preservePluginSettings: false, preservePluginSettingsFor: ["thread-focus"] };
+    expect((await pushRemotePreset(excludeThreadFocus, selectedPlugins)).pushed).toBe(true);
+    expect((await readRemotePreset(options)).snapshot.pluginSettings).toEqual([
+      selectedPlugins.pluginSettings[0],
+      original.pluginSettings[1],
+    ]);
+    expect((await pushRemotePreset(excludeThreadFocus, selectedPlugins)).pushed).toBe(false);
   });
 
   it("treats a repository with no preset files as uninitialized", async () => {

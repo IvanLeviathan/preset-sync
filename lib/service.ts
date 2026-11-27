@@ -30,6 +30,7 @@ export interface SyncSettings {
   gitAuthorName: string;
   gitAuthorEmail: string;
   includePluginSettings: boolean;
+  pluginSettingsExcludedIds?: string[];
   includeGeneralSettings?: boolean;
   includeExperiments?: boolean;
   includeKeybindings?: boolean;
@@ -44,6 +45,7 @@ interface CapturedPreset {
   snapshot: PresetSnapshot;
   warnings: string[];
   pluginSettingsIncluded?: boolean;
+  pluginSettingsExcludedIds?: string[];
   localPluginsIncluded?: boolean;
   sidebarNavigationRevisions?: { order: number; visible: number };
   sidebarFooterRevisions?: { order: number; hidden: number };
@@ -73,7 +75,9 @@ function selectSnapshot(snapshot: PresetSnapshot, selection: SyncSettings): Pres
   return {
     ...snapshot,
     settings,
-    pluginSettings: selection.includePluginSettings ? snapshot.pluginSettings : [],
+    pluginSettings: selection.includePluginSettings
+      ? snapshot.pluginSettings.filter(entry => !selection.pluginSettingsExcludedIds?.includes(entry.id))
+      : [],
     plugins: selection.includeLocalPlugins === false ? snapshot.plugins.filter(plugin => bundleHash(plugin.install) === null) : snapshot.plugins,
     bootstrapSource: selection.includeLocalPlugins === false ? undefined : snapshot.bootstrapSource,
   };
@@ -195,6 +199,9 @@ export class PresetSyncService {
       snapshot: presetSnapshotSchema.parse(value.snapshot),
       warnings: Array.isArray(value.warnings) ? value.warnings.map(String) : [],
       pluginSettingsIncluded: value.pluginSettingsIncluded !== false,
+      pluginSettingsExcludedIds: Array.isArray(value.pluginSettingsExcludedIds)
+        ? value.pluginSettingsExcludedIds.filter(id => typeof id === "string")
+        : [],
       localPluginsIncluded: value.localPluginsIncluded === true,
       stagedAt: String(value.stagedAt),
     };
@@ -247,8 +254,7 @@ export class PresetSyncService {
     };
   }
 
-  private async captureSnapshot(signal?: AbortSignal): Promise<CapturedPreset> {
-    const settings = await this.getSettings();
+  private async captureSnapshot(settings: SyncSettings, signal?: AbortSignal): Promise<CapturedPreset> {
     const [config, pluginList, marketplaces, version, uiPreferences] = await Promise.all([
       this.bb.sdk.system.config({ signal }),
       this.bb.sdk.plugins.list({ signal }),
@@ -299,7 +305,9 @@ export class PresetSyncService {
     if (settings.includePluginSettings) {
       const captured = await Promise.all(
         pluginList.plugins
-          .filter((plugin) => plugin.id !== SELF_PLUGIN_ID && plugin.hasSettings)
+          .filter((plugin) =>
+            plugin.id !== SELF_PLUGIN_ID && plugin.hasSettings &&
+            !settings.pluginSettingsExcludedIds?.includes(plugin.id))
           .map(async (plugin) => {
             try {
               const response = await this.bb.sdk.plugins.getSettings({
@@ -379,6 +387,7 @@ export class PresetSyncService {
       snapshot: selectSnapshot(snapshot, settings),
       warnings: unique(warnings),
       pluginSettingsIncluded: settings.includePluginSettings,
+      pluginSettingsExcludedIds: settings.pluginSettingsExcludedIds,
       localPluginsIncluded: settings.includeLocalPlugins !== false,
       sidebarNavigationRevisions: uiPreferences === undefined || settings.includeSidebarNavigation === false ? undefined : {
         order: uiPreferences.preferences["sidebar.pluginPanelOrder"].revision,
@@ -405,7 +414,7 @@ export class PresetSyncService {
         sourceStore: this.sourceStore(),
         signal,
       }),
-      this.captureSnapshot(signal),
+      this.captureSnapshot(settings, signal),
     ]);
     if (settings.includeLocalPlugins === false) {
       const excludedIds = new Set(remote.snapshot.plugins.filter(plugin => bundleHash(plugin.install) !== null).map(plugin => plugin.id));
@@ -536,7 +545,7 @@ export class PresetSyncService {
 
   async capture() {
     return this.exclusive(async () => {
-      const captured = await this.captureSnapshot();
+      const captured = await this.captureSnapshot(await this.getSettings());
       const staged: StagedPreset = {
         ...captured,
         stagedAt: new Date().toISOString(),
@@ -571,7 +580,7 @@ export class PresetSyncService {
         if (!args.fresh && staged === null) {
           throw new Error('No staged preset. Run "bb preset capture" or use "bb preset push --fresh".');
         }
-        const captured = await this.captureSnapshot(args.signal);
+        const captured = await this.captureSnapshot(settings, args.signal);
         staged = {
           ...captured,
           stagedAt: new Date().toISOString(),
@@ -587,6 +596,10 @@ export class PresetSyncService {
           authorEmail: settings.gitAuthorEmail,
           message: args.message?.trim() || "chore: sync BB preset",
           preservePluginSettings: !settings.includePluginSettings || staged.pluginSettingsIncluded === false,
+          preservePluginSettingsFor: unique([
+            ...(settings.pluginSettingsExcludedIds ?? []),
+            ...(staged.pluginSettingsExcludedIds ?? []),
+          ]),
           preserveLocalPlugins: settings.includeLocalPlugins === false || staged.localPluginsIncluded === false,
           sourceStore: this.sourceStore(),
           signal: args.signal,
